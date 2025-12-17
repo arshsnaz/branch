@@ -1,0 +1,82 @@
+import { useState, useEffect } from 'react';
+import io from 'socket.io-client';
+
+const API_URL = 'http://localhost:3001/api';
+const SOCKET_URL = 'http://localhost:3001';
+
+let socket;
+
+export const useSocket = (agentName) => {
+  const [connected, setConnected] = useState(false);
+
+  useEffect(() => {
+    socket = io(SOCKET_URL);
+
+    socket.on('connect', () => {
+      setConnected(true);
+      socket.emit('agent_join', { agentName });
+    });
+
+    socket.on('disconnect', () => {
+      setConnected(false);
+    });
+
+    return () => {
+      socket.disconnect();
+    };
+  }, [agentName]);
+
+  return { socket, connected };
+};
+
+export const onNewMessage = (callback) => {
+  if (socket) {
+    socket.on('new_message', callback);
+  }
+};
+
+export const onMessageReplied = (callback) => {
+  if (socket) {
+    socket.on('message_replied', callback);
+  }
+};
+
+export const fetchMessages = async (filters = {}) => {
+  const params = new URLSearchParams(filters);
+  const response = await fetch(`${API_URL}/messages?${params}`);
+  const data = await response.json();
+  if (!data.success) throw new Error(data.error);
+  return data.data;
+};
+
+export const fetchMessage = async (id) => {
+  const response = await fetch(`${API_URL}/messages/${id}`);
+  const data = await response.json();
+  if (!data.success) throw new Error(data.error);
+  return data.data;
+};
+
+export const searchMessages = async (query) => {
+  const response = await fetch(`${API_URL}/messages/search?q=${encodeURIComponent(query)}`);
+  const data = await response.json();
+  if (!data.success) throw new Error(data.error);
+  return data.data;
+};
+
+export const replyToMessage = async (messageId, agentName, replyText) => {
+  const response = await fetch(`${API_URL}/messages/${messageId}/reply`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ agent_name: agentName, reply_text: replyText })
+  });
+  const data = await response.json();
+  if (!data.success) throw new Error(data.error);
+  return data.data;
+};
+
+export const fetchCannedMessages = async () => {
+  const response = await fetch(`${API_URL}/canned-responses`);
+  const data = await response.json();
+  if (!data.success) throw new Error(data.error);
+  return data.data;
+};
