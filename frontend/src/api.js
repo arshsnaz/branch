@@ -3,7 +3,9 @@ import io from 'socket.io-client';
 
 // Dynamically determine API and Socket URLs based on environment
 const isDev = window.location.hostname === 'localhost';
-const API_BASE = isDev ? 'http://localhost:3001' : window.location.origin;
+const API_BASE = isDev 
+  ? 'http://localhost:3001' 
+  : (import.meta.env.VITE_API_URL || 'https://branchinternational.up.railway.app');
 const API_URL = `${API_BASE}/api`;
 const SOCKET_URL = API_BASE;
 
