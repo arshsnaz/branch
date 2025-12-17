@@ -1,40 +1,118 @@
-# Railway Deployment Guide
+# Branch CS Messaging - Railway Deployment Guide
 
-## 🚂 Deploying Branch CS Messaging to Railway
+## 🚀 Complete Railway Deployment Setup
 
-This guide will help you deploy the Branch CS Messaging application to Railway.
-
----
-
-## Prerequisites
-
-- GitHub account
-- Railway account (sign up at https://railway.app)
-- Git installed locally
+This guide walks you through deploying the Branch CS Messaging application on Railway using GitHub.
 
 ---
 
-## Step 1: Prepare for GitHub
+## 📋 Prerequisites
 
-### 1.1 Initialize Git Repository (if not already done)
+You'll need:
+- ✅ GitHub account with repository access
+- ✅ Railway account (free tier available at railway.app)
+- ✅ GitHub repository with this code pushed
+- ✅ Node.js 16+ (for local testing)
 
-```powershell
+---
+
+## 🔧 Step 1: Prepare Your Code for Railway
+
+### 1.1 Environment Variables Setup
+
+**Backend (.env.production)**
+
+Create `backend/.env.production`:
+```env
+PORT=3001
+NODE_ENV=production
+FRONTEND_URL=https://your-railway-domain.railway.app
+```
+
+**Note:** Railway will automatically set `PORT` to 3000 or another value. The app respects this via `process.env.PORT`.
+
+### 1.2 Update package.json for Production
+
+The backend `package.json` already has the correct structure:
+```json
+{
+  "name": "branch-cs-messaging-backend",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "ingest": "node src/scripts/ingestCSV.js"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}
+```
+
+The frontend `package.json` is also ready:
+```json
+{
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  }
+}
+```
+
+### 1.3 Verify API URL Configuration
+
+**File:** `frontend/src/api.js`
+
+The file already has environment-aware URL selection:
+```javascript
+const isDev = window.location.hostname === 'localhost';
+const API_BASE = isDev 
+  ? 'http://localhost:3001' 
+  : (import.meta.env.VITE_API_URL || 'https://branchinternational.up.railway.app');
+const API_URL = `${API_BASE}/api`;
+const SOCKET_URL = API_BASE;
+```
+
+You'll update the Railway domain name after deployment.
+
+### 1.4 Create .env.example Files
+
+**backend/.env.example:**
+```env
+PORT=3001
+NODE_ENV=development
+FRONTEND_URL=http://localhost:5173
+```
+
+**frontend/.env.example:**
+```env
+VITE_API_URL=http://localhost:3001
+```
+
+---
+
+## 🔐 Step 2: Set Up GitHub Repository
+
+### 2.1 Initialize Git (if not already done)
+
+```bash
 cd C:\Users\Abubakar\Desktop\Branch
 git init
 git add .
-git commit -m "Initial commit - Branch CS Messaging App"
+git commit -m "Initial commit: Branch CS Messaging App"
 ```
 
-### 1.2 Create GitHub Repository
+### 2.2 Create GitHub Repository
 
-1. Go to https://github.com/new
-2. Create a new repository (e.g., `branch-cs-messaging`)
-3. **DO NOT** initialize with README (you already have one)
-4. Copy the repository URL
+1. Go to [github.com/new](https://github.com/new)
+2. Create repository: `branch-cs-messaging`
+3. Copy the repository URL
 
-### 1.3 Push to GitHub
+### 2.3 Push Code to GitHub
 
-```powershell
+```bash
 git remote add origin https://github.com/YOUR_USERNAME/branch-cs-messaging.git
 git branch -M main
 git push -u origin main
@@ -42,250 +120,318 @@ git push -u origin main
 
 ---
 
-## Step 2: Deploy Backend to Railway
+## 🚂 Step 3: Deploy Backend on Railway
 
-### 2.1 Create Railway Project
+### 3.1 Connect Railway to GitHub
 
-1. Go to https://railway.app/dashboard
-2. Click **"New Project"**
-3. Select **"Deploy from GitHub repo"**
-4. Connect your GitHub account if not already connected
+1. Go to [railway.app](https://railway.app)
+2. Sign in with GitHub
+3. Click **"Create New Project"** → **"Deploy from GitHub"**
+4. Authorize Railway with GitHub
 5. Select your `branch-cs-messaging` repository
-
-### 2.2 Configure Backend Service
-
-Railway will automatically detect your Node.js project. Configure it:
-
-**Environment Variables:**
-Go to your service → **Variables** tab and add:
-
-```
-NODE_ENV=production
-PORT=${{PORT}}
-FRONTEND_URL=*
-```
-
-**Note:** Railway will automatically set the `PORT` variable. The `${{PORT}}` syntax tells Railway to use its assigned port.
-
-### 2.3 Root Directory Configuration
-
-Since your backend is in a subdirectory:
-
-1. Go to **Settings** tab
-2. Under **Service** section
-3. Set **Root Directory** to: `backend`
-4. Click **Save**
-
-### 2.4 Deploy
-
-Railway will automatically deploy. Wait for the build to complete.
-
-**Your backend URL will be:** `https://YOUR-APP-NAME.up.railway.app`
-
----
-
-## Step 3: Test Backend Deployment
-
-Once deployed, test the backend:
-
-```powershell
-# Replace with your actual Railway URL
-$backendUrl = "https://YOUR-APP-NAME.up.railway.app"
-
-# Test health endpoint
-Invoke-RestMethod -Uri "$backendUrl/health"
-
-# Test messages endpoint
-Invoke-RestMethod -Uri "$backendUrl/api/messages"
-```
-
-You should see:
-- Health check returns: `{"status":"ok",...}`
-- Messages endpoint returns: 100+ customer messages from CSV
-
----
-
-## Step 4: Frontend Deployment Options
-
-### Option A: Deploy Frontend to Railway (Recommended)
-
-**Why?** Everything on Railway, easier management.
-
-1. In Railway dashboard, click **"New Service"**
-2. Select **"Deploy from GitHub repo"**
-3. Choose the same repository
-4. Configure:
-   - **Root Directory:** `frontend`
-   - **Build Command:** `npm install && npm run build`
-   - **Start Command:** `npx serve -s dist -l $PORT`
-
-**Environment Variables:**
-```
-VITE_API_URL=https://YOUR-BACKEND-URL.up.railway.app
-```
-
-5. Add this dependency to `frontend/package.json`:
-   ```json
-   "serve": "^14.2.1"
-   ```
-
-### Option B: Deploy Frontend to Vercel
-
-**Why?** Better for static sites, free tier, global CDN.
-
-1. Go to https://vercel.com
-2. Import your GitHub repository
-3. Configure:
-   - **Framework Preset:** Vite
-   - **Root Directory:** `frontend`
-   - **Build Command:** `npm run build`
-   - **Output Directory:** `dist`
-   - **Environment Variable:** `VITE_API_URL=https://YOUR-BACKEND-URL.up.railway.app`
-
-4. Deploy
-
-### Option C: Deploy Frontend to Netlify
-
-Similar to Vercel, great for static sites.
-
----
-
-## Step 5: Update Frontend API Configuration
-
-If using separate frontend deployment, update `frontend/src/api.js`:
-
-```javascript
-// Replace the API_BASE logic with:
-const API_BASE = import.meta.env.VITE_API_URL || 
-                 (window.location.hostname === 'localhost' 
-                   ? 'http://localhost:3001' 
-                   : 'https://YOUR-BACKEND-URL.up.railway.app');
-```
-
----
-
-## Important Notes
-
-### Database Persistence
-
-⚠️ **Railway uses ephemeral storage** - the SQLite database will reset on each deploy!
-
-**Solutions:**
-
-1. **Quick Fix (Demo):** Database reloads from CSV automatically ✅
-   - Your app already does this on startup
-   - Good for demos and testing
-
-2. **Production Fix:** Use Railway's PostgreSQL
-   - Add PostgreSQL plugin in Railway
-   - Update database.js to use PostgreSQL instead of SQLite
-   - Requires code changes
-
-### CORS Configuration
-
-The backend is now configured to accept requests from any origin (`*`) in production. For better security, update the `FRONTEND_URL` environment variable with your actual frontend URL:
-
-```
-FRONTEND_URL=https://your-frontend.vercel.app
-```
-
-### CSV Data Location
-
-Ensure `data/customer_messages.csv` is committed to Git:
-```powershell
-git add data/customer_messages.csv
-git commit -m "Add customer messages CSV"
-git push
-```
-
----
-
-## Troubleshooting
-
-### Build Fails: "Cannot find module"
-
-**Solution:** Make sure all dependencies are in `dependencies`, not `devDependencies`:
-
-```powershell
-cd backend
-npm install --save-prod
-```
-
-### Database Not Loading
-
-**Check Railway logs:**
-1. Go to Railway dashboard
-2. Click your service
-3. Go to **Deployments** tab
-4. Click latest deployment
-5. View logs for errors
-
-Look for: `"📥 Loading customer messages from CSV..."`
-
-### CORS Errors
-
-**Update backend environment variable:**
-```
-FRONTEND_URL=https://your-actual-frontend-url.com
-```
-
-### Port Already in Use
-
-Railway automatically assigns ports. Make sure your code uses `process.env.PORT`:
-```javascript
-const PORT = process.env.PORT || 3001;
-```
-✅ Your code already does this!
-
----
-
-## Deployment Checklist
-
-Before deploying, verify:
-
-- [x] `.gitignore` excludes `node_modules`, `.env`, `*.db`
-- [x] `package.json` has correct start scripts
-- [x] Backend uses `process.env.PORT`
-- [x] CORS configured for production
-- [x] CSV file is committed to Git
-- [x] No hardcoded localhost URLs
-- [x] Environment variables documented
-- [x] Railway configuration files present
-
----
-
-## Quick Deploy Summary
+6. Select the **`main`** branch
+
+### 3.2 Configure Backend Service
+
+1. Railway will detect `package.json` in root
+2. **Change root directory to `backend`:**
+   - Click **Settings** in Railway
+   - Set **Root Directory**: `backend`
+   - Click **Save**
+
+3. **Set Environment Variables:**
+   - Go to **Variables** tab
+   - Add:
+     ```
+     NODE_ENV=production
+     PORT=$PORT (Railway sets this automatically)
+     FRONTEND_URL=https://your-frontend-domain.railway.app
+     ```
+
+4. **Watch deployment:**
+   - Click **Deployments** tab
+   - Wait for build to complete
+   - Copy the auto-generated URL (e.g., `https://branchinternational-production.up.railway.app`)
+
+### 3.3 Test Backend Deployment
 
 ```bash
-# 1. Push to GitHub
-git add .
-git commit -m "Ready for Railway deployment"
-git push
-
-# 2. Railway Backend
-- New Project → GitHub repo
-- Root Directory: backend
-- Add env vars: NODE_ENV=production, FRONTEND_URL=*
-- Deploy ✅
-
-# 3. Frontend (Choose one)
-- Railway: Root Directory: frontend
-- Vercel: Import repo, set root to frontend
-- Netlify: Import repo, set base to frontend
-
-# 4. Update frontend with backend URL
-# 5. Test deployment
+# Replace with your actual Railway URL
+curl https://your-backend-url.railway.app/health
+# Should return: {"status":"ok","timestamp":"..."}
 ```
 
 ---
 
-## Your Deployment is Ready! 🚀
+## 🎨 Step 4: Deploy Frontend on Railway
 
-All necessary configuration files have been added:
-- ✅ `railway.json` - Railway configuration
-- ✅ `Procfile` - Process definition
-- ✅ `nixpacks.toml` - Build configuration
-- ✅ CORS configured for production
-- ✅ Environment variables set up
+### 4.1 Create Frontend Service
 
-**Next step:** Push to GitHub and follow the steps above!
+1. In Railway, go to your project
+2. Click **"Create"** → **"GitHub Repo"**
+3. Select same repository
+4. Click **Continue**
+5. Configure this service for `frontend`
+
+### 4.2 Configure Frontend Service
+
+1. **Set Root Directory to `frontend`:**
+   - Click **Settings**
+   - Root Directory: `frontend`
+   - Save
+
+2. **Set Build Command:**
+   - Go to **Variables**
+   - Add:
+     ```
+     BUILD_COMMAND=npm run build
+     START_COMMAND=npm run preview
+     ```
+
+3. **Add Environment Variable:**
+   - Add:
+     ```
+     VITE_API_URL=https://your-backend-url.railway.app
+     ```
+   - **Important:** Replace with actual backend URL from Step 3.3
+
+4. **Watch deployment:**
+   - Frontend will build and deploy
+   - Copy the frontend URL
+
+---
+
+## 🔗 Step 5: Connect Backend and Frontend
+
+### 5.1 Update Backend FRONTEND_URL
+
+1. Go to **Backend Service** in Railway
+2. Go to **Variables**
+3. Update `FRONTEND_URL` to your frontend URL
+4. This redeploys the backend
+
+### 5.2 Update Frontend API URL
+
+1. Go to **Frontend Service** in Railway
+2. Go to **Variables**
+3. Update `VITE_API_URL` to your backend URL
+4. Redeploy frontend
+
+### 5.3 Verify Connection
+
+Open your frontend URL in browser:
+- Should show **"🟢 Connected"** status
+- Should display 100+ customer messages
+- Search, replies, and real-time should work
+
+---
+
+## 📊 Project Structure for Railway
+
+Railway expects this structure:
+
+```
+branch-cs-messaging/
+├── backend/
+│   ├── package.json         ← Railway reads this
+│   ├── src/
+│   │   ├── server.js        ← Entry point for backend
+│   │   ├── db/
+│   │   ├── models/
+│   │   ├── controllers/
+│   │   ├── routes/
+│   │   └── scripts/
+│   └── data/
+│       └── customer_messages.csv
+│
+├── frontend/
+│   ├── package.json         ← Railway reads this
+│   ├── src/
+│   ├── vite.config.js
+│   └── index.html
+│
+└── data/
+    └── customer_messages.csv
+```
+
+---
+
+## 🔍 Troubleshooting
+
+### Issue: Backend deployment fails
+
+**Check:**
+- ✅ `backend/package.json` exists
+- ✅ Root Directory set to `backend`
+- ✅ Node version compatible (16+)
+
+**Fix:**
+```bash
+# Test locally first
+cd backend
+npm install
+npm start
+```
+
+### Issue: Frontend can't reach backend
+
+**Check:**
+- ✅ `VITE_API_URL` environment variable set correctly
+- ✅ Backend URL includes `https://`
+- ✅ Backend CORS allows frontend URL
+
+**Fix in frontend:**
+Edit `frontend/src/api.js` to add logging:
+```javascript
+console.log('API_BASE:', API_BASE);
+console.log('API_URL:', API_URL);
+```
+
+### Issue: "Cannot find module" errors
+
+**Fix:**
+```bash
+# Ensure all dependencies are in package.json
+npm install --save [missing-package]
+git add .
+git commit -m "Add missing dependency"
+git push
+```
+
+### Issue: Database not loading CSV data
+
+**Check:**
+- ✅ `data/customer_messages.csv` exists in repository
+- ✅ Path in `database.js` is correct: `../../../data/customer_messages.csv`
+- ✅ CSV file is readable and properly formatted
+
+**Fix:**
+Manually add data via API:
+```bash
+curl -X POST https://your-backend-url/api/messages \
+  -H "Content-Type: application/json" \
+  -d '{"customer_id":"1","customer_name":"Test","message_text":"Test message","timestamp":"2025-12-18T10:00:00Z"}'
+```
+
+---
+
+## 📈 Monitoring on Railway
+
+### View Logs
+
+1. Go to your **Backend Service** in Railway
+2. Click **Logs** tab
+3. Watch real-time server output
+
+### Monitor Metrics
+
+1. Click **Metrics** tab
+2. View:
+   - CPU usage
+   - Memory usage
+   - Response times
+
+### View Deployments
+
+1. Click **Deployments** tab
+2. See deployment history
+3. Rollback if needed
+
+---
+
+## 🔄 Continuous Deployment
+
+After initial setup, Railway automatically:
+- ✅ Watches `main` branch
+- ✅ Rebuilds on every push
+- ✅ Deploys automatically
+- ✅ Keeps production running
+
+**Workflow:**
+```bash
+# Make changes locally
+git add .
+git commit -m "Feature: Add something"
+git push origin main
+
+# Railway automatically redeploys
+```
+
+---
+
+## 🎯 Production Checklist
+
+Before going live:
+
+- [ ] Backend URL copied
+- [ ] Frontend URL copied
+- [ ] Both URLs exchanged between services
+- [ ] Both services redeployed
+- [ ] Backend health check works
+- [ ] Frontend loads without errors
+- [ ] "Connected" indicator shows 🟢
+- [ ] Messages load and display
+- [ ] Can send replies
+- [ ] Real-time updates work
+- [ ] Search functionality works
+- [ ] Canned responses work
+
+---
+
+## 📝 Environment Variables Summary
+
+### Backend (Railway)
+```
+NODE_ENV=production
+PORT=(Railway auto-assigns)
+FRONTEND_URL=https://your-frontend-domain.railway.app
+```
+
+### Frontend (Railway)
+```
+VITE_API_URL=https://your-backend-domain.railway.app
+```
+
+---
+
+## 🚀 Quick Redeployment
+
+If you make changes:
+
+**Option 1: Automatic (Recommended)**
+```bash
+git push origin main
+# Railway redeploys automatically
+```
+
+**Option 2: Manual Redeploy in Railway**
+1. Go to **Deployments** tab
+2. Click **Deploy** button
+3. Wait for build to complete
+
+---
+
+## 🆘 Support & Resources
+
+- **Railway Docs:** https://docs.railway.app
+- **Socket.IO Deployment:** https://socket.io/docs/v4/deployment-guides/
+- **Vite Production Build:** https://vitejs.dev/guide/build.html
+
+---
+
+## ✅ Deployment Summary
+
+**After completing this guide:**
+- ✅ Backend running on Railway with 100+ customer messages
+- ✅ Frontend running on Railway connected to backend
+- ✅ Real-time messaging working
+- ✅ All features functional in production
+- ✅ Automatic deployments on git push
+- ✅ Live monitoring and logs available
+
+**Your application is production-ready!** 🎉
+
+---
+
+**Last Updated:** December 18, 2025
+**Railway Deployment Guide v1.0**

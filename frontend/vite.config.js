@@ -10,6 +10,7 @@ export default defineConfig({
   preview: {
     host: '0.0.0.0',
     port: 4173,
-    allowedHosts: ['branchinternational.up.railway.app']
+    // Allow any Railway domain or custom domains
+    allowedHosts: ['*.railway.app', 'localhost']
   }
 })
