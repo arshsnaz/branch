@@ -1,8 +1,11 @@
 import { useState, useEffect } from 'react';
 import io from 'socket.io-client';
 
-const API_URL = 'http://localhost:3001/api';
-const SOCKET_URL = 'http://localhost:3001';
+// Dynamically determine API and Socket URLs based on environment
+const isDev = window.location.hostname === 'localhost';
+const API_BASE = isDev ? 'http://localhost:3001' : window.location.origin;
+const API_URL = `${API_BASE}/api`;
+const SOCKET_URL = API_BASE;
 
 let socket;
 
