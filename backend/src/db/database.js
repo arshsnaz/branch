@@ -109,8 +109,8 @@ export const initDatabase = async () => {
 
 // Load CSV data into database
 const loadCSVData = async (database) => {
-  // CSV file is at the root level (at the same level as backend and frontend folders)
-  const csvPath = path.join(__dirname, '../../../data/customer_messages.csv');
+  // CSV file is in backend/data folder (included in deployment)
+  const csvPath = path.join(__dirname, '../../data/customer_messages.csv');
   
   if (!fs.existsSync(csvPath)) {
     console.warn('⚠️  CSV file not found at', csvPath);
