@@ -5,6 +5,7 @@ import { Server } from 'socket.io';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import fs from 'fs';
 import { initDatabase } from './db/database.js';
 import messageRoutes from './routes/messageRoutes.js';
 
@@ -38,11 +39,30 @@ app.use((req, res, next) => {
 await initDatabase();
 
 // Serve frontend static files
-// Get the project root (parent of backend folder)
-const projectRoot = path.resolve(__dirname, '../..');
-const frontendPath = path.join(projectRoot, 'frontend', 'dist');
-console.log(`📁 Project root: ${projectRoot}`);
-console.log(`📁 Serving frontend from: ${frontendPath}`);
+// Try multiple possible paths
+let frontendPath;
+const possiblePaths = [
+  path.resolve(__dirname, '../../frontend/dist'),           // When root is backend
+  path.resolve(__dirname, '../frontend/dist'),              // Alternative
+  path.resolve('./frontend/dist'),                          // From repo root
+  '/app/frontend/dist'                                       // Railway default
+];
+
+for (const tryPath of possiblePaths) {
+  if (fs.existsSync(tryPath)) {
+    frontendPath = tryPath;
+    console.log(`✅ Found frontend at: ${frontendPath}`);
+    break;
+  }
+}
+
+if (!frontendPath) {
+  console.warn(`⚠️  Frontend dist folder not found at any of these locations:`);
+  possiblePaths.forEach(p => console.warn(`   - ${p}`));
+  frontendPath = possiblePaths[0]; // Use default anyway
+}
+
+console.log(`📁 Serving static files from: ${frontendPath}`);
 app.use(express.static(frontendPath));
 
 // Routes
@@ -69,7 +89,12 @@ io.on('connection', (socket) => {
 
 // Fallback to index.html for client-side routing
 app.get('*', (req, res) => {
-  res.sendFile(path.join(frontendPath, 'index.html'));
+  const indexPath = path.join(frontendPath || possiblePaths[0], 'index.html');
+  if (fs.existsSync(indexPath)) {
+    res.sendFile(indexPath);
+  } else {
+    res.status(404).json({ error: 'Frontend not found', searchedPaths: possiblePaths });
+  }
 });
 
 // Start server
