@@ -5,7 +5,6 @@ import { Server } from 'socket.io';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import fs from 'fs';
 import { initDatabase } from './db/database.js';
 import messageRoutes from './routes/messageRoutes.js';
 
@@ -38,30 +37,8 @@ app.use((req, res, next) => {
 // Initialize database
 await initDatabase();
 
-// Serve frontend static files
-// Try multiple possible paths
-let frontendPath;
-const possiblePaths = [
-  path.resolve(__dirname, '../../frontend/dist'),           // When root is backend
-  path.resolve(__dirname, '../frontend/dist'),              // Alternative
-  path.resolve('./frontend/dist'),                          // From repo root
-  '/app/frontend/dist'                                       // Railway default
-];
-
-for (const tryPath of possiblePaths) {
-  if (fs.existsSync(tryPath)) {
-    frontendPath = tryPath;
-    console.log(`✅ Found frontend at: ${frontendPath}`);
-    break;
-  }
-}
-
-if (!frontendPath) {
-  console.warn(`⚠️  Frontend dist folder not found at any of these locations:`);
-  possiblePaths.forEach(p => console.warn(`   - ${p}`));
-  frontendPath = possiblePaths[0]; // Use default anyway
-}
-
+// Serve frontend static files from local public folder
+const frontendPath = path.resolve(__dirname, '../public');
 console.log(`📁 Serving static files from: ${frontendPath}`);
 app.use(express.static(frontendPath));
 
@@ -89,12 +66,8 @@ io.on('connection', (socket) => {
 
 // Fallback to index.html for client-side routing
 app.get('*', (req, res) => {
-  const indexPath = path.join(frontendPath || possiblePaths[0], 'index.html');
-  if (fs.existsSync(indexPath)) {
-    res.sendFile(indexPath);
-  } else {
-    res.status(404).json({ error: 'Frontend not found', searchedPaths: possiblePaths });
-  }
+  const indexPath = path.join(frontendPath, 'index.html');
+  res.sendFile(indexPath);
 });
 
 // Start server
