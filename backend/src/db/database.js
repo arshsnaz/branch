@@ -97,8 +97,13 @@ export const initDatabase = async () => {
     cannedMessages.forEach(([title, content]) => {
       database.run('INSERT INTO canned_messages (title, content) VALUES (?, ?)', [title, content]);
     });
+  }
 
-    // Auto-load CSV data on first startup
+  // Auto-load CSV data if messages table is empty
+  const messagesCount = database.exec('SELECT COUNT(*) as count FROM messages');
+  const messagesRowCount = messagesCount[0]?.values[0]?.[0] || 0;
+
+  if (messagesRowCount === 0) {
     console.log('📥 Loading customer messages from CSV...');
     await loadCSVData(database);
   }
