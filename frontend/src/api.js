@@ -1,11 +1,8 @@
 import { useState, useEffect } from 'react';
 import io from 'socket.io-client';
 
-// Dynamically determine API and Socket URLs based on environment
-const isDev = window.location.hostname === 'localhost';
-const API_BASE = isDev 
-  ? 'http://localhost:3001' 
-  : (import.meta.env.VITE_API_URL || 'https://branchinternational.up.railway.app');
+// API connects to same domain (backend serves frontend + API)
+const API_BASE = window.location.origin;
 const API_URL = `${API_BASE}/api`;
 const SOCKET_URL = API_BASE;
 
