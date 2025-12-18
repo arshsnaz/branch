@@ -38,7 +38,11 @@ app.use((req, res, next) => {
 await initDatabase();
 
 // Serve frontend static files
-const frontendPath = path.join(__dirname, '../../frontend/dist');
+// Get the project root (parent of backend folder)
+const projectRoot = path.resolve(__dirname, '../..');
+const frontendPath = path.join(projectRoot, 'frontend', 'dist');
+console.log(`📁 Project root: ${projectRoot}`);
+console.log(`📁 Serving frontend from: ${frontendPath}`);
 app.use(express.static(frontendPath));
 
 // Routes
