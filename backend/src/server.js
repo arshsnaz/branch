@@ -3,8 +3,13 @@ import cors from 'cors';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { initDatabase } from './db/database.js';
 import messageRoutes from './routes/messageRoutes.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 dotenv.config();
 
@@ -32,6 +37,10 @@ app.use((req, res, next) => {
 // Initialize database
 await initDatabase();
 
+// Serve frontend static files
+const frontendPath = path.join(__dirname, '../../frontend/dist');
+app.use(express.static(frontendPath));
+
 // Routes
 app.use('/api', messageRoutes);
 
@@ -52,6 +61,11 @@ io.on('connection', (socket) => {
   socket.on('disconnect', () => {
     console.log('🔌 Agent disconnected:', socket.id);
   });
+});
+
+// Fallback to index.html for client-side routing
+app.get('*', (req, res) => {
+  res.sendFile(path.join(frontendPath, 'index.html'));
 });
 
 // Start server
